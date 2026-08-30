@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz Patenti Ufficiale - Simulatore Corretto</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: #f1f5f9; color: #1e293b; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+    .container { background: #ffffff; padding: 25px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); max-width: 740px; width: 100%; border: 1px solid #e2e8f0; text-align: center; }
+    h1 { margin-bottom: 8px; color: #0f172a; font-size: 1.3rem; }
+    p { margin-bottom: 15px; color: #64748b; font-size: 0.9rem; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #e2e8f0; font-weight: bold; font-size: 0.9rem; color: #334155; }
+    .timer { color: #dc2626; font-family: monospace; font-size: 1.1rem; }
+    .menu-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 20px; }
+    .menu-btn { padding: 14px; font-size: 1.05rem; font-weight: bold; border: 2px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; transition: all 0.2s; color: #0284c7; }
+    .menu-btn:hover { background: #f0f9ff; border-color: #0284c7; }
+    .question-box { font-size: 1rem; font-weight: bold; color: #0f172a; margin-bottom: 20px; line-height: 1.4; text-align: left; background: #f8fafc; padding: 14px; border-radius: 8px; border-left: 4px solid #0284c7; }
+    .media-box { margin-bottom: 20px; display: flex; justify-content: center; align-items: center; background: #ffffff; border-radius: 8px; padding: 15px; border: 2px solid #cbd5e1; min-height: 180px; }
+    .answers-container { display: flex; gap: 15px; justify-content: center; margin-bottom: 20px; }
+    .ans-btn { flex: 1; padding: 14px; font-size: 1.05rem; font-weight: bold; border: 2px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; transition: all 0.2s; }
+    .ans-btn.true-btn:hover { background: #dcfce7; border-color: #22c55e; color: #15803d; }
+    .ans-btn.false-btn:hover { background: #fee2e2; border-color: #ef4444; color: #b91c1c; }
+    button.action-btn { padding: 10px 18px; border: none; border-radius: 8px; background: #0284c7; color: white; font-weight: bold; cursor: pointer; font-size: 0.9rem; }
+    button.action-btn:hover { background: #0369a1; }
+    .summary-list { max-height: 320px; overflow-y: auto; text-align: left; margin-bottom: 15px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; background: #f8fafc; }
+    .summary-item { padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.88rem; cursor: pointer; transition: background 0.15s; }
+    .summary-item:hover { background: #f1f5f9; }
+    .summary-item:last-child { border-bottom: none; }
+    .badge { padding: 3px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; float: right; }
+    .badge-correct { background: #dcfce7; color: #15803d; }
+    .badge-wrong { background: #fee2e2; color: #b91c1c; }
+    .explanation-box { background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px; border-radius: 8px; margin-top: 10px; font-size: 0.85rem; color: #1e40af; text-align: left; display: none; }
+    .result-score { font-size: 1.8rem; font-weight: bold; color: #0284c7; margin-bottom: 5px; }
+  </style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <h1>Simulatore Quiz Patente</h1>
+  <p>Scegli la categoria d'esame. Il test comprende 10 domande con timer e correzione dettagliata.</p>
+  <div class="menu-grid">
+    <button class="menu-btn" onclick="startQuiz('AM')">Patente AM (Ciclomotori)</button>
+    <button class="menu-btn" onclick="startQuiz('A')">Patente A (Motocicli)</button>
+    <button class="menu-btn" onclick="startQuiz('B')">Patente B (Autoveicoli e Incroci)</button>
+  </div>
+</div>
+
+<script>
+  const databases = {
+    AM: [
+      { q: "Con la patente AM è consentito condurre ciclomotori a due ruote con velocità massima fino a 45 km/h.", ans: true, type: "am_ciclomotore" },
+      { q: "Il conducente di un ciclomotore può trasportare un passeggero se ha compiuto 16 anni e il veicolo è omologato.", ans: true, type: "am_passeggero" },
+      { q: "Il casco protettivo è obbligatorio anche per il passeggero del ciclomotore.", ans: true, type: "sign_casco" },
+      { q: "Il segnale raffigurato preannuncia una curva pericolosa a destra.", ans: true, type: "sign_curva_destra", exp: "Il triangolo con la curva a gomito verso destra indica correttamente il pericolo di una svolta accentuata a destra." },
+      { q: "Il segnale raffigurato indica il limite di velocità specifico per i ciclomotori.", ans: true, type: "sign_limite_45", exp: "Il segnale circolare con il numero 45 indica il limite massimo di velocità." },
+      { q: "Il ciclomotore può circolare liberamente sulle strade autostradali.", ans: false, type: "am_autostrada", exp: "Falso! I ciclomotori non possono accedere alle autostrade." },
+      { q: "Il segnale di STOP impone l'arresto obbligatorio e di dare la precedenza.", ans: true, type: "sign_stop", exp: "Vero. Lo STOP ottagonale impone di fermarsi sempre alla linea di arresto." },
+      { q: "Il segnale di dare la precedenza obbliga a fermarsi sempre, anche con strada sgombra.", ans: false, type: "sign_precedenza", exp: "Falso. Il triangolo rovesciato obbliga a dare la precedenza ma non a fermarsi se la strada è libera." },
+      { q: "Il ciclomotore può circolare sulle piste ciclabili riservate alle biciclette.", ans: false, type: "am_pista", exp: "Falso. Le piste ciclabili sono riservate esclusivamente ai velocipedi." },
+      { q: "Il conducente del ciclomotore deve tenere entrambe le mani sul manubrio.", ans: true, type: "am_mani", exp: "Vero. Salvo per segnalare la svolta, bisogna guidare tenendo le mani sul manubrio." }
+    ],
+    A: [
+      { q: "La patente A2 consente di guidare motocicli di potenza non superiore a 35 kW.", ans: true, type: "a_potenza", exp: "Vero. La limitazione principale della patente A2 è il tetto massimo di 35 kW." },
+      { q: "Il segnale raffigurato preannuncia una curva pericolosa a sinistra.", ans: true, type: "sign_curva_sinistra", exp: "Vero. Il segnale triangolare preannuncia la curva a sinistra corretta." },
+      { q: "Con i motocicli è obbligatorio l'uso del casco omologato.", ans: true, type: "a_casco", exp: "Vero. Il casco protettivo è obbligatorio per conducente e passeggero." },
+      { q: "Il motociclista può transitare sulle autostrade se la cilindrata supera i 150 cc.", ans: true, type: "a_autostrada", exp: "Vero. I motocicli ammessi in autostrada devono avere cilindrata non inferiore a 150 cc." },
+      { q: "È consentito superare le file di veicoli bloccate passando al centro tra le corsie autostradali.", ans: false, type: "a_filone", exp: "Falso. Il transito in mezzo alle corsie in autostrada è vietato." },
+      { q: "Il segnale di forte vento laterale interessa particolarmente la stabilità dei motocicli.", ans: true, type: "sign_vento", exp: "Vero. Le moto risentono molto delle raffiche di vento laterale." },
+      { q: "Il segnale di STOP impone l'arresto totale alla linea d'arresto.", ans: true, type: "sign_stop", exp: "Vero. Lo stop richiede l'arresto completo del veicolo." },
+      { q: "In caso di pioggia, l'aderenza del motociclo diminuisce drasticamente.", ans: true, type: "a_pioggia", exp: "Vero. L'asfalto bagnato riduce l'attrito degli pneumatici." },
+      { q: "Il motociclista deve mantenere accesi i proiettori anabbaglianti anche di giorno.", ans: true, type: "a_luci_giorno", exp: "Vero. Per i motoveicoli vige l'obbligo di fari accesi giorno e notte." },
+      { q: "La patente A si consegue a 24 anni per l'accesso diretto ai motocicli senza limitazioni.", ans: true, type: "a_eta_24", exp: "Vero. L'accesso diretto alla patente A richiede 24 anni." }
+    ],
+    B: [
+      { q: "Osservando l'incrocio con il tram T, l'auto gialla A e l'auto nera O, il veicolo A deve dare la precedenza al tram T.", ans: true, type: "intersection_tram_style", exp: "Vero! Il tram gode della precedenza assoluta nei confronti degli altri veicoli." },
+      { q: "In un incrocio regolato da agenti del traffico, le loro indicazioni prevalgono sui semafori.", ans: true, type: "b_agente", exp: "Vero. I segnali manuali degli agenti battono qualsiasi altra segnaletica." },
+      { q: "Il segnale di STOP impone l'arresto obbligatorio anche se la strada è deserta.", ans: true, type: "sign_stop", exp: "Vero. Fermarsi è un obbligo di legge inderogabile." },
+      { q: "Nei passaggi stretti, il segnale di precedenza nei sensi unici alternati obbliga a dare la via ai veicoli opposti.", ans: true, type: "sign_strettoia", exp: "Vero. La freccia rossa indica che si deve cedere il passo." },
+      { q: "Nella circolazione rotatoria, i veicoli già dentro l'anello hanno la precedenza salvo diversa segnalazione.", ans: true, type: "intersection_rotatoria", exp: "Vero. Nelle rotatorie la precedenza spetta a chi circola già all'interno." },
+      { q: "Il limite massimo di velocità sulle autostrade italiane per le autovetture è di 130 km/h.", ans: true, type: "b_autostrada_limite", exp: "Vero. Il limite generale autostradale è 130 km/h." },
+      { q: "Il segnale di passaggio a livello senza barriere è preceduto dai pannelli a barre rosse.", ans: true, type: "sign_passaggio", exp: "Vero. I pannelli distanziometrici a barre rosse preannunciano la ferrovia." },
+      { q: "È consentito circolare sulla corsia di emergenza in autostrada per superare una lunga coda.", ans: false, type: "b_emergenza", exp: "Falso! La corsia di emergenza è riservata ai soccorsi e alle avarie." },
+      { q: "Il segnale di divieto di accesso vieta a qualsiasi veicolo di entrare in quella direzione.", ans: true, type: "sign_divieto_accesso", exp: "Vero. Il cerchio rosso con la barra bianca centrale vieta l'accesso." },
+      { q: "In caso di incidente senza feriti, i veicoli vanno rimossi tempestivamente se intralciano il traffico.", ans: true, type: "b_incidente", exp: "Vero. Per evitare pericoli bisogna liberare la carreggiata." }
+    ]
+  };
+
+  let currentCat = '';
+  let questions = [];
+  let currentIndex = 0;
+  let userAnswers = [];
+  let timerInterval;
+  let timeLeft = 1200;
+
+  function startQuiz(cat) {
+    currentCat = cat;
+    let pool = [...databases[cat]];
+    questions = pool.sort(() => Math.random() - 0.5).slice(0, 10);
+    currentIndex = 0;
+    userAnswers = [];
+    timeLeft = 1200;
+    
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      let mins = Math.floor(timeLeft / 60);
+      let secs = timeLeft % 60;
+      let timerEl = document.getElementById('timer-display');
+      if (timerEl) {
+        timerEl.innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      }
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        showResults();
+      }
+    }, 1000);
+
+    renderQuestion();
+  }
+
+  function getMediaHTML(type) {
+    if (type === 'sign_stop') {
+      return `<svg width="120" height="120" viewBox="0 0 120 120">
+        <polygon points="35,5 85,5 115,35 115,85 85,115 35,115 5,85 5,35" fill="#dc2626" stroke="#ffffff" stroke-width="3"/>
+        <text x="60" y="68" fill="#ffffff" font-size="22" font-weight="900" text-anchor="middle" font-family="Arial, sans-serif" letter-spacing="2">STOP</text>
+      </svg>`;
+    } else if (type === 'sign_precedenza') {
+      return `<svg width="120" height="120" viewBox="0 0 120 120">
+        <polygon points="60,105 10,15 110,15" fill="#ffffff" stroke="#dc2626" stroke-width="10" stroke-linejoin="round"/>
+      </svg>`;
+    } else if (type === 'sign_curva_destra') {
+      // Curva a destra corretta (parte da sinistra in basso, sale e flette nettamente a destra)
+      return `<svg width="120" height="120" viewBox="0 0 120 120">
+        <polygon points="60,5 115,105 5,105" fill="#ffffff" stroke="#dc2626" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M 40,90 C 40,55 50,45 80,45" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+      </svg>`;
+    } else if (type === 'sign_curva_sinistra') {
+      // Curva a sinistra corretta
+      return `<svg width="120" height="120" viewBox="0 0 120 120">
+        <polygon points="60,5 115,105 5,105" fill="#ffffff" stroke="#dc2626" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M 80,90 C 80,55 70,45 40,45" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+      </svg>`;
+    } else if (type === 'sign_limite_45') {
+      return `<svg width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#ffffff" stroke="#dc2626" stroke-width="10"/>
+        <text x="60" y="70" fill="#0f172a" font-size="32" font-weight="bold" text-anchor="middle" font-family="Arial, sans-serif">45</text>
+      </svg>`;
+    } else if (type === 'sign_passaggio') {
+      return `<svg width="120" height="120" viewBox="0 0 120 120">
+        <polygon points="60,5 115,105 5,105" fill="#ffffff" stroke="#dc2626" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M 35,70 L 85,70 M 50,45 L 70,45 M 55,30 L 65,30" fill="none" stroke="#0f172a" stroke-width="5"/>
+      </svg>`;
+    } else if (type === 'intersection_tram_style') {
+      return `<svg width="300" height="150" viewBox="0 0 300 150" style="background:#b9bfc6; border-radius:6px; border: 2px solid #64748b;">
+        <rect x="110" y="0" width="80" height="150" fill="#64748b"/>
+        <rect x="0" y="45" width="300" height="60" fill="#64748b"/>
+        <line x1="0" y1="70" x2="300" y2="70" stroke="#fff" stroke-width="2"/>
+        <line x1="0" y1="80" x2="300" y2="80" stroke="#facc15" stroke-dasharray="5,4" stroke-width="2"/>
+        <rect x="190" y="63" width="70" height="22" rx="3" fill="#15803d" stroke="#fff" stroke-width="1.5"/>
+        <text x="208" y="78" fill="#fff" font-size="11" font-weight="bold">TRAM</text>
+        <rect x="35" y="95" width="28" height="16" rx="3" fill="#eab308" stroke="#000" stroke-width="1.5"/>
+        <text x="44" y="108" fill="#000" font-size="11" font-weight="bold">A</text>
+        <rect x="145" y="20" width="16" height="28" rx="3" fill="#1e293b" stroke="#000" stroke-width="1.5"/>
+        <text x="149" y="38" fill="#fff" font-size="10" font-weight="bold">O</text>
+      </svg>`;
+    } else if (type === 'intersection_rotatoria') {
+      return `<svg width="260" height="140" viewBox="0 0 260 140" style="background:#b9bfc6; border-radius:6px; border: 2px solid #64748b;">
+        <circle cx="130" cy="70" r="38" fill="#64748b" stroke="#facc15" stroke-dasharray="5,4" stroke-width="3"/>
+        <rect x="100" y="0" width="60" height="35" fill="#64748b"/>
+        <rect x="100" y="105" width="60" height="35" fill="#64748b"/>
+        <circle cx="130" cy="52" r="12" fill="#22c55e" stroke="#fff" stroke-width="2"/>
+        <text x="126" y="56" fill="#fff" font-size="11" font-weight="bold">A</text>
+      </svg>`;
+    }
+    return '';
+  }
+
+  function renderQuestion() {
+    if (currentIndex >= questions.length) {
+      clearInterval(timerInterval);
+      showResults();
+      return;
+    }
+
+    const qData = questions[currentIndex];
+    let mediaHtml = qData.type ? `<div class="media-box">${getMediaHTML(qData.type)}</div>` : '';
+
+    document.getElementById('app').innerHTML = `
+      <div class="top-bar">
+        <span>Patente ${currentCat} - Domanda ${currentIndex + 1} di ${questions.length}</span>
+        <span class="timer" id="timer-display">20:00</span>
+      </div>
+      ${mediaHtml}
+      <div class="question-box">${qData.q}</div>
+      <div class="answers-container">
+        <button class="ans-btn true-btn" onclick="submitAnswer(true)">Vero (V)</button>
+        <button class="ans-btn false-btn" onclick="submitAnswer(false)">Falso (F)</button>
+      </div>
+      <button class="action-btn" onclick="location.reload()" style="background:#64748b; font-size:0.8rem; padding:6px 12px;">Torna al Menu Principale</button>
+    `;
+  }
+
+  function submitAnswer(ans) {
+    userAnswers.push({
+      question: questions[currentIndex].q,
+      userAns: ans,
+      correctAns: questions[currentIndex].ans,
+      isCorrect: ans === questions[currentIndex].ans,
+      explanation: questions[currentIndex].exp
+    });
+    currentIndex++;
+    renderQuestion();
+  }
+
+  function toggleExplanation(id) {
+    let expBox = document.getElementById(id);
+    if (expBox) {
+      expBox.style.display = expBox.style.display === 'block' ? 'none' : 'block';
+    }
+  }
+
+  function showResults() {
+    const correctCount = userAnswers.filter(a => a.isCorrect).length;
+    const wrongCount = userAnswers.length - correctCount;
+    const passed = wrongCount <= 2;
+
+    let listHtml = "";
+    userAnswers.forEach((item, index) => {
+      let expId = `exp-${index}`;
+      listHtml += `
+        <div class="summary-item" onclick="toggleExplanation('${expId}')">
+          <div>
+            <strong>#${index + 1}</strong> ${item.question}
+            <span class="badge ${item.isCorrect ? 'badge-correct' : 'badge-wrong'}">${item.isCorrect ? 'Esatto' : 'Errato (Clicca)'}</span><br>
+            <span style="font-size: 0.78rem; color: #64748b;">Tua risposta: <strong>${item.userAns ? 'Vero' : 'Falso'}</strong> | Esatta: <strong>${item.correctAns ? 'Vero' : 'Falso'}</strong></span>
+          </div>
+          <div class="explanation-box" id="${expId}">
+            <strong>Spiegazione ministeriale:</strong> ${item.explanation}
+          </div>
+        </div>
+      `;
+    });
+
+    document.getElementById('app').innerHTML = `
+      <h1>Risultati Esame Patente ${currentCat}</h1>
+      <div class="result-score">${correctCount} / ${questions.length} Corrette</div>
+      <p style="font-weight: bold; color: ${passed ? '#15803d' : '#b91c1c'}; margin-bottom: 12px;">
+        ${passed ? 'Esito: PROMOSSO! (Ottimo lavoro)' : 'Esito: BOCCIATO. (Clicca sulle domande errate per studiare le soluzioni)'}
+      </p>
+      <div class="summary-list">${listHtml}</div>
+      <button class="action-btn" style="width: 100%; margin-bottom: 8px;" onclick="startQuiz('${currentCat}')">Riprova un altro test</button>
+      <button class="action-btn" style="width: 100%; background:#64748b;" onclick="location.reload()">Menu Principale</button>
+    `;
+  }
+</script>
+</body>
+</html>
